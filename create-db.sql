@@ -160,5 +160,5 @@ ON DUPLICATE KEY UPDATE nome = VALUES(nome);
 
 -- Lote inicial do EPI (cadastrado como se tivesse sido registrado via entrada no site)
 INSERT INTO epi_lote (id_epi, lote, quantidade, quantidade_disponivel, data_fabricacao, data_validade) VALUES
-  (1, 'LOTE-001', 10, 10, DATE_ADD(CURDATE(), INTERVAL -6 MONTH), DATE_ADD(CURDATE(), INTERVAL 2 YEAR))
+  (1, 'LT-0001', 10, 10, DATE_ADD(CURDATE(), INTERVAL -6 MONTH), DATE_ADD(CURDATE(), INTERVAL 2 YEAR))
 ON DUPLICATE KEY UPDATE lote = VALUES(lote);

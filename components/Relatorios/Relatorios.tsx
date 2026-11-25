@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Download, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
+import * as XLSX from "xlsx-js-style";
 import Sidebar from "@/components/Sidebar/Sidebar";
 import styles from "./relatorios.module.css";
 
@@ -44,16 +45,6 @@ type Funcionario = {
   status: string;
 };
 
-// Máscara de data no padrão brasileiro (dd/mm/aaaa), sem depender do
-// formato que o navegador escolheria para <input type="date">.
-function mascaraData(valor: string) {
-  const d = valor.replace(/\D/g, "").slice(0, 8);
-  let out = d.slice(0, 2);
-  if (d.length > 2) out += "/" + d.slice(2, 4);
-  if (d.length > 4) out += "/" + d.slice(4, 8);
-  return out;
-}
-
 function paraChaveOrdenavel(dataBr: string) {
   // "dd/mm/aaaa" -> "aaaa-mm-dd" para permitir comparação simples de strings.
   const [dia, mes, ano] = dataBr.split("/");
@@ -61,67 +52,119 @@ function paraChaveOrdenavel(dataBr: string) {
   return `${ano}-${mes}-${dia}`;
 }
 
-function csvEscape(valor: string | number) {
-  const texto = String(valor);
-  return /[;"\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
-}
-
 async function exportarCsv(linhas: Movimentacao[]) {
-  const cabecalho = [
-    "ID",
-    "Funcionário",
-    "Matrícula",
-    "Setor",
-    "Quantidade",
-    "Ação",
-    "Lote",
-    "Data",
+  const dados = linhas.map((m) => ({
+    ID: m.id,
+    Funcionário: m.funcionario || "-",
+    Matrícula: m.matricula || "-",
+    Setor: m.setor || "-",
+    Quantidade: m.quantidade,
+    Ação: m.acao,
+    Lote: m.lote || "-",
+    Data: m.data,
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(dados);
+
+  ws["!cols"] = [
+    { wch: 14 },
+    { wch: 28 },
+    { wch: 16 },
+    { wch: 25 },
+    { wch: 14 },
+    { wch: 16 },
+    { wch: 18 },
+    { wch: 22 },
   ];
-  const corpo = linhas.map((m) =>
-    [
-      m.id,
-      m.funcionario,
-      m.matricula || "-",
-      m.setor || "-",
-      m.quantidade,
-      m.acao,
-      m.lote || "-",
-      m.data,
-    ].map(csvEscape).join(";")
-  );
-  const conteudo = "\uFEFF" + [cabecalho.join(";"), ...corpo].join("\r\n");
-  const nomeArquivo = `relatorio-protecti-${Date.now()}.csv`;
 
-  const showSaveFilePicker = (
-    window as unknown as {
-      showSaveFilePicker?: (options: unknown) => Promise<FileSystemFileHandle>;
-    }
-  ).showSaveFilePicker;
+  const range = XLSX.utils.decode_range(ws["!ref"] || "A1");
 
-  if (showSaveFilePicker) {
-    try {
-      const handle = await showSaveFilePicker({
-        suggestedName: nomeArquivo,
-        types: [{ description: "Arquivo CSV", accept: { "text/csv": [".csv"] } }],
-      });
-      const writable = await handle.createWritable();
-      await writable.write(conteudo);
-      await writable.close();
-      return;
-    } catch (err) {
-      if ((err as DOMException)?.name === "AbortError") return;
+  // Cabeçalho amarelo
+  for (let C = 0; C <= range.e.c; C++) {
+    const cell = ws[XLSX.utils.encode_cell({ r: 0, c: C })];
+
+    if (cell) {
+      cell.s = {
+        fill: {
+          patternType: "solid",
+          fgColor: { rgb: "F2A90C" },
+        },
+        font: {
+          bold: true,
+          color: { rgb: "FFFFFF" },
+          sz: 11,
+        },
+        alignment: {
+          horizontal: "center",
+          vertical: "center",
+        },
+        border: {
+          bottom: {
+            style: "medium",
+            color: { rgb: "D18D00" },
+          },
+        },
+      };
     }
   }
 
-  const blob = new Blob([conteudo], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = nomeArquivo;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  // Linhas alternadas
+  for (let R = 1; R <= range.e.r; R++) {
+    for (let C = 0; C <= range.e.c; C++) {
+      const cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+
+      if (cell) {
+        cell.s = {
+          fill: {
+            patternType: "solid",
+            fgColor: {
+              rgb: R % 2 === 0 ? "FFF8E8" : "FFFFFF",
+            },
+          },
+          font: {
+            color: { rgb: "333333" },
+            sz: 10,
+          },
+          alignment: {
+            horizontal: "center",
+            vertical: "center",
+            wrapText: true,
+          },
+          border: {
+            bottom: {
+              style: "thin",
+              color: { rgb: "E5E5E5" },
+            },
+            right: {
+              style: "thin",
+              color: { rgb: "EEEEEE" },
+            },
+          },
+        };
+      }
+    }
+  }
+
+  // Altura das linhas
+  ws["!rows"] = Array.from(
+    { length: range.e.r + 1 },
+    (_, i) => ({ hpt: i === 0 ? 30 : 24 })
+  );
+
+  // Filtros
+  ws["!autofilter"] = {
+    ref: XLSX.utils.encode_range(range),
+  };
+
+  // Criar arquivo
+  const wb = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(wb, ws, "Movimentações");
+
+  XLSX.writeFile(
+    wb,
+    `relatorio-protecti-${Date.now()}.xlsx`
+  );
 }
 
 // Skeleton components
@@ -157,7 +200,7 @@ function TableRowSkeleton() {
   );
 }
 
-const SETORES = ["Segurança do Trabalho"];
+const SETORES = ["Produção","Manutenção","Logística","Almoxarifado","Segurança","Prevenção","Gerência"];
 
 export default function Relatorios() {
   // Initialize default dates for current month
@@ -167,10 +210,6 @@ export default function Relatorios() {
   const defaultInicio = `${primeiroDia.getFullYear()}-${pad2(primeiroDia.getMonth() + 1)}-${pad2(primeiroDia.getDate())}`;
   const defaultFim = `${hoje.getFullYear()}-${pad2(hoje.getMonth() + 1)}-${pad2(hoje.getDate())}`;
 
-  const [inicio, setInicio] = useState(defaultInicio);
-  const [fim, setFim] = useState(defaultFim);
-  const [setor, setSetor] = useState("TODOS");
-  const [funcionario, setFuncionario] = useState("TODOS");
   const [filtros, setFiltros] = useState({
     inicio: defaultInicio,
     fim: defaultFim,
@@ -288,11 +327,6 @@ export default function Relatorios() {
     return resultado;
   }, [linhasBase, filtros.acao, sortKey, sortDir]);
 
-  function handleGerar(e: FormEvent) {
-    e.preventDefault();
-    setFiltros(prev => ({ ...prev, inicio, fim, setor, funcionario }));
-  }
-
   // Ordem atual da coluna (asc/desc/none) para exibir seta
   function colunaOrdem(key: MovimentacaoColumn): "asc" | "desc" | null {
     if (sortKey !== key) return null;
@@ -340,14 +374,14 @@ export default function Relatorios() {
           </button>
         </header>
 
-        <form className={styles.filtros} onSubmit={handleGerar}>
+        <form className={styles.filtros}>
           <div className={styles.field}>
             <label htmlFor="rel-inicio">Início</label>
             <input
               id="rel-inicio"
               type="date"
-              value={inicio}
-              onChange={(e) => setInicio(e.target.value)}
+              value={filtros.inicio}
+              onChange={(e) => setFiltros(prev => ({ ...prev, inicio: e.target.value }))}
               disabled={loading}
             />
           </div>
@@ -356,8 +390,8 @@ export default function Relatorios() {
             <input
               id="rel-fim"
               type="date"
-              value={fim}
-              onChange={(e) => setFim(e.target.value)}
+              value={filtros.fim}
+              onChange={(e) => setFiltros(prev => ({ ...prev, fim: e.target.value }))}
               disabled={loading}
             />
           </div>
@@ -365,8 +399,8 @@ export default function Relatorios() {
             <label htmlFor="rel-setor">Setor</label>
             <select
               id="rel-setor"
-              value={setor}
-              onChange={(e) => setSetor(e.target.value)}
+              value={filtros.setor}
+              onChange={(e) => setFiltros(prev => ({ ...prev, setor: e.target.value }))}
               disabled={loading}
             >
               <option value="TODOS">TODOS</option>
@@ -379,8 +413,8 @@ export default function Relatorios() {
             <label htmlFor="rel-funcionario">Funcionário</label>
             <select
               id="rel-funcionario"
-              value={funcionario}
-              onChange={(e) => setFuncionario(e.target.value)}
+              value={filtros.funcionario}
+              onChange={(e) => setFiltros(prev => ({ ...prev, funcionario: e.target.value }))}
               disabled={loading}
             >
               <option value="TODOS">TODOS</option>
@@ -405,17 +439,6 @@ export default function Relatorios() {
               <option value="Saída">Saída</option>
             </select>
           </div>
-
-          <button type="submit" className={styles.gerarBtn} disabled={loading}>
-            {loading ? (
-              <>
-                <Loader2 size={16} strokeWidth={2.5} className={styles.spinner} />
-                Carregando...
-              </>
-            ) : (
-              "Gerar relatório"
-            )}
-          </button>
         </form>
 
         {loading ? (
@@ -552,7 +575,7 @@ export default function Relatorios() {
 
                   {linhas.length === 0 && (
                     <div className={styles.tableEmpty}>
-                      "Nenhuma movimentação encontrada para os filtros selecionados."
+                      Nenhuma movimentação encontrada para os filtros selecionados.
                     </div>
                   )}
                 </div>

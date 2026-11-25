@@ -64,10 +64,10 @@ export default function FuncionarioPerfil({ funcionario }: { funcionario: Funcio
             <h1 className={styles.title}>{nome}</h1>
             <p className={styles.subtitle}>{cargo || "Sem cargo"}</p>
           </div>
-          <button className={styles.addBtn} type="button">
+          <a className={styles.addBtn} type="button" href="/entrega">
             <Plus size={18} strokeWidth={2.2} />
             Registrar entrega
-          </button>
+          </a>
         </header>
 
         <section className={styles.statsGrid}>

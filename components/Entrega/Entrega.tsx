@@ -14,14 +14,6 @@ const STEPS: { key: Step; label: string }[] = [
   { key: "confirmacao", label: "Confirmação" },
 ];
 
-// Setores exibidos na tela de Entrega (conforme o layout).
-const SETOR_ENTREGA: Record<string, string> = {
-  "carlos-mendes": "Produção",
-  "joana-silva": "Manutenção",
-  "amanda-medeiros": "Atendimento",
-  "indianara-lima": "Segurança",
-};
-
 type Funcionario = {
   id: number;
   nome: string;
@@ -54,7 +46,8 @@ export default function Entrega() {
   const [error, setError] = useState<string | null>(null);
   const [searchFunc, setSearchFunc] = useState("");
   const [searchEpi, setSearchEpi] = useState("");
-  const [lotes, setLotes] = useState<{ id_lote: number; lote: string; quantidade_disponivel: number }[]>([]);
+  const [lotes, setLotes] = useState<{ id_lote: number; lote: string; quantidade_disponivel: number; data_validade: string | null; }[]>([]);
+  const [validadeLote, setValidadeLote] = useState<string>("");
   const [loteSelecionado, setLoteSelecionado] = useState<string>("");
   const [lotesLoading, setLotesLoading] = useState(false);
 
@@ -135,10 +128,20 @@ export default function Entrega() {
   }
 
   function escolherEpi(e: EpiEntrega) {
-    // Não permitir entregar EPI com estoque zero
     if (e.quantidade_estoque <= 0) return;
+  
+    setLoteSelecionado("");
+    setValidadeLote("");
     setEpi(e);
     setStep("confirmacao");
+  }
+
+  function selecionarLote(valor: string) {
+    setLoteSelecionado(valor);
+  
+    const loteEncontrado = lotes.find((l) => l.lote === valor);
+  
+    setValidadeLote(loteEncontrado?.data_validade ?? "");
   }
 
   function voltar() {
@@ -177,7 +180,6 @@ export default function Entrega() {
     }
   }
 
-  // "2028-03-15" ou "2028-03-15T00:00:00.000Z" -> "15/03/2028" (sem converter fuso horário)
   function formatarData(iso: string | null) {
     if (!iso) return "Não informada";
     const [ano, mes, dia] = iso.split("T")[0].split("-");
@@ -255,7 +257,7 @@ export default function Entrega() {
                     onClick={() => escolherFuncionario(f)}
                   >
                     <span className={styles.cardName}>{f.nome}</span>
-                    <span className={styles.cardTag}>{SETOR_ENTREGA[f.id] ?? f.setor ?? "-"}</span>
+                    <span className={styles.cardTag}>{f.setor ?? "-"}</span>
                     <span className={styles.cardRole}>{f.cargo ?? "-"}</span>
                     <span className={styles.cardMeta}>Cadastro {f.matricula}</span>
                   </button>
@@ -302,26 +304,25 @@ export default function Entrega() {
                       type="button"
                       className={`${styles.card} ${vencido || estoqueBaixo ? styles.cardWarning : ""} ${e.quantidade_estoque <= 0 ? styles.cardDisabled : ""}`}
                       onClick={() => escolherEpi(e)}
-                      disabled={e.quantidade_estoque <= 0 || vencido}
+                      disabled={e.quantidade_estoque <= e.quantidade_minima || vencido}
                       title={
                         vencido
                           ? "EPI vencido: não pode ser entregue"
                           : estoqueBaixo
-                          ? `Estoque baixo: ${e.quantidade_estoque} unidades`
-                          : undefined
+                            ? `Estoque baixo: ${e.quantidade_estoque} unidades`
+                            : undefined
                       }
                     >
                       <span className={`${styles.cardName} ${(vencido || estoqueBaixo) && styles.cardNameMuted}`}>
                         {e.nome}
                       </span>
                       <span
-                        className={`${styles.badge} ${
-                          vencido
+                        className={`${styles.badge} ${vencido
                             ? styles.badgeVencido
                             : estoqueBaixo
-                            ? styles.badgeBaixo
-                            : styles.badgeDisponivel
-                        }`}
+                              ? styles.badgeBaixo
+                              : styles.badgeDisponivel
+                          }`}
                       >
                         {vencido ? "Vencido" : estoqueBaixo ? "Estoque baixo" : "Disponível"}
                       </span>
@@ -340,15 +341,15 @@ export default function Entrega() {
               <div className={styles.emptyState}>Nenhum EPI disponível em estoque</div>
             )}
             {epis.length > 0 && searchEpi.trim() && epis.filter((e) => e.quantidade_estoque > 0).filter((e) => {
-                  const q = searchEpi.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    e.nome.toLowerCase().includes(q) ||
-                    (e.categoria && e.categoria.toLowerCase().includes(q))
-                  );
-                }).length === 0 && !loading && (
-              <div className={styles.emptyState}>Nenhum EPI encontrado com esse termo</div>
-            )}
+              const q = searchEpi.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                e.nome.toLowerCase().includes(q) ||
+                (e.categoria && e.categoria.toLowerCase().includes(q))
+              );
+            }).length === 0 && !loading && (
+                <div className={styles.emptyState}>Nenhum EPI encontrado com esse termo</div>
+              )}
           </div>
         )}
 
@@ -366,14 +367,18 @@ export default function Entrega() {
               <input
                 id="c-setor"
                 readOnly
-                value={SETOR_ENTREGA[funcionario.id] ?? funcionario.setor ?? "-"}
+                value={funcionario.setor ?? "-"}
               />
 
               <label htmlFor="c-epi">EPI</label>
               <input id="c-epi" readOnly value={epi.nome} />
 
-              <label htmlFor="c-validade">Validade do CA</label>
-              <input id="c-validade" readOnly value={formatarData(epi.validade_ca)} />
+              <label htmlFor="c-validade-lote">Validade do Lote</label>
+              <input
+                id="c-validade-lote"
+                readOnly
+                placeholder="Selecione o Lote Primeiro"
+                value={formatarData(validadeLote || null)}/>
 
               <label htmlFor="c-lote">Lote</label>
               <div id="c-lote-wrapper" className={styles.loteWrapper}>
@@ -383,7 +388,7 @@ export default function Entrega() {
                   <select
                     id="c-lote"
                     value={loteSelecionado}
-                    onChange={(ev) => setLoteSelecionado(ev.target.value)}
+                    onChange={(ev) => selecionarLote(ev.target.value)}
                     disabled={lotes.length === 0}
                   >
                     <option value="">Selecione o lote</option>

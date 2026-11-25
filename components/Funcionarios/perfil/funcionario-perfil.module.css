@@ -104,6 +104,7 @@
     background: linear-gradient(180deg, var(--yellow-1), var(--yellow-2));
     cursor: pointer;
     white-space: nowrap;
+    text-decoration: none;
 }
 
 .addBtn:hover {

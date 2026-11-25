@@ -159,10 +159,18 @@ export async function POST(request: NextRequest) {
 
       const updatedEpi = (updatedEpiRows as any[])[0];
       if (updatedEpi.quantidade_estoque <= updatedEpi.quantidade_minima && updatedEpi.quantidade_minima > 0) {
+        const alertaKey = `estoque_baixo_epi_${id_epi}`;
+
         await conn.execute(
-          `INSERT INTO alertas (tipo, mensagem)
-           VALUES ('estoque_baixo', ?)`,
-          [`Estoque baixo para ${updatedEpi.nome}: ${updatedEpi.quantidade_estoque} unidades (mínimo: ${updatedEpi.quantidade_minima})`]
+          `INSERT INTO alertas (alerta_key, tipo, mensagem)
+           VALUES (?, 'estoque_baixo', ?)
+           ON DUPLICATE KEY UPDATE
+           mensagem = VALUES(mensagem),
+           lido = FALSE`,
+          [
+            alertaKey,
+            `Estoque baixo para ${updatedEpi.nome}: ${updatedEpi.quantidade_estoque} unidades (mínimo: ${updatedEpi.quantidade_minima})`
+          ]
         );
       }
 
