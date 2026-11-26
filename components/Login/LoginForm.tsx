@@ -6,17 +6,13 @@ import Image from "next/image";
 import { useAuth } from "@/components/AuthProvider/AuthProvider";
 import styles from "./login.module.css";
 
-type View = "login" | "recover";
 
 export default function LoginForm() {
   const router = useRouter();
   const { login } = useAuth();
 
-  const [view, setView] = useState<View>("login");
   const [matricula, setMatricula] = useState("");
   const [senha, setSenha] = useState("");
-  const [matricula2, setMatricula2] = useState("");
-  const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -40,12 +36,6 @@ export default function LoginForm() {
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleRecover(e: FormEvent) {
-    e.preventDefault();
-    // TODO: integrar com o endpoint de recuperação de senha
-    console.log("recover attempt", { matricula: matricula2, email });
   }
 
   return (
@@ -76,8 +66,6 @@ export default function LoginForm() {
         <div className={styles.watermark} />
 
         <div className={styles.formWrap}>
-          {view === "login" ? (
-            <>
               <h2>Entrar</h2>
               <p className={styles.sub}>
                 Use sua matrícula e senha cadastradas pelo administrador.
@@ -122,61 +110,6 @@ export default function LoginForm() {
                   {loading ? 'Entrando...' : 'Entrar'}
                 </button>
               </form>
-
-              <div className={styles.belowLink}>
-                <a href="#" onClick={(e) => { e.preventDefault(); setView("recover"); }}>
-                  Esqueci minha senha
-                </a>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2>Recuperar senha</h2>
-              <p className={styles.sub}>
-                Enviaremos um link de redefinição para o e-mail cadastrado.
-              </p>
-
-              <form onSubmit={handleRecover}>
-                <div className={styles.field}>
-                  <label htmlFor="matricula2">Matrícula</label>
-                  <input
-                    type="text"
-                    id="matricula2"
-                    name="matricula2"
-                    placeholder="Ex: 00123"
-                    value={matricula2}
-                    onChange={(e) => setMatricula2(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="email">E-mail corporativo</label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    placeholder="nome@empresa.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <button type="submit" className={styles.btn}>
-                  Enviar link
-                </button>
-              </form>
-
-              <div className={styles.belowLink}>
-                <button
-                  type="button"
-                  className={styles.backLink}
-                  onClick={() => setView("login")}
-                >
-                  ← Voltar ao login
-                </button>
-              </div>
-            </>
-          )}
         </div>
       </div>
     </div>

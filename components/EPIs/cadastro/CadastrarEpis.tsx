@@ -23,7 +23,7 @@ export default function CadastrarEpi() {
     nome: "",
     categoria: CATEGORIAS[0],
     tamanho: "",
-    quantidadeInicial: "",
+    quantidadeInicial: "0",
     quantidadeMinima: "",
     armario: ARMARIOS[0],
     compartimento: "",
@@ -43,7 +43,7 @@ export default function CadastrarEpi() {
       nome: "",
       categoria: CATEGORIAS[0],
       tamanho: "",
-      quantidadeInicial: "",
+      quantidadeInicial: "0",
       quantidadeMinima: "",
       armario: ARMARIOS[0],
       compartimento: "",
@@ -173,7 +173,7 @@ export default function CadastrarEpi() {
                 />
               </div>
 
-              <div className={styles.field}>
+              {/*<div className={styles.field}>
                 <label htmlFor="quantidadeInicial">Quantidade inicial</label>
                 <input
                   id="quantidadeInicial"
@@ -185,7 +185,7 @@ export default function CadastrarEpi() {
                   required
                   disabled={loading || success}
                 />
-              </div>
+              </div>*/}
               <div className={styles.field}>
                 <label htmlFor="quantidadeMinima">Quantidade mínima</label>
                 <input

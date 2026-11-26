@@ -144,13 +144,18 @@ INSERT IGNORE INTO cargo (id_cargo, nome) VALUES
   (4, 'Técnico de Segurança');
 
 -- Usuário admin (senha: admin123)
+-- Usuários
 INSERT INTO usuario (id_usuario, nome, senha, id_cargo, acesso_site) VALUES
-  (1, 'Rafael Lamb', '$2b$12$lFVU7gn6AYy4i2FJsdn32egMdqgWCLtWVrG.t8z8rgdkZdqyF.ph.', 3, TRUE)
+(1, 'Rafael Lamb', '$2b$12$lFVU7gn6AYy4i2FJsdn32egMdqgWCLtWVrG.t8z8rgdkZdqyF.ph.', 3, TRUE),
+(2, 'Andre Fernando', '$2b$12$kVO/4CpEnbICvqPisBknguxjFRoXpCHue.ekwcPpU3ydjLczMfUjG', 4, TRUE),
+(3, 'Guilherme Matos', '$2b$12$kVO/4CpEnbICvqPisBknguxjFRoXpCHue.ekwcPpU3ydjLczMfUjG', 2, TRUE)
 ON DUPLICATE KEY UPDATE nome = VALUES(nome);
 
--- Funcionário correspondente ao usuário admin
+-- Funcionários
 INSERT INTO funcionario (id_func, nome, matricula, cpf, telefone, setor, funcao, data_admissao, status) VALUES
-  (1, 'Rafael Lamb', '1', '000.000.000-00', '(00) 00000-0000', 'Gerência', 'Administrador', CURDATE(), 'ativo')
+(1, 'Rafael Lamb', '1', '000.000.000-00', '(00) 00000-0000', 'Gerência', 'Administrador', CURDATE(), 'ativo'),
+(2, 'Andre Fernando', '2', '111.111.111-11', '(11) 111111-1111', 'Técnico de Segurança', 'Técnico de Segurança', CURDATE(), 'ativo'),
+(3, 'Guilherme Matos', '3', '333.333.333-33', '(33) 33333-3333', 'Almoxarife', 'Almoxarife', CURDATE(), 'ativo')
 ON DUPLICATE KEY UPDATE nome = VALUES(nome);
 
 -- EPI inicial
@@ -162,3 +167,32 @@ ON DUPLICATE KEY UPDATE nome = VALUES(nome);
 INSERT INTO epi_lote (id_epi, lote, quantidade, quantidade_disponivel, data_fabricacao, data_validade) VALUES
   (1, 'LT-0001', 10, 10, DATE_ADD(CURDATE(), INTERVAL -6 MONTH), DATE_ADD(CURDATE(), INTERVAL 2 YEAR))
 ON DUPLICATE KEY UPDATE lote = VALUES(lote);
+
+-- ============================================
+-- Entregas de EPIs em diferentes dias
+-- ============================================
+
+INSERT INTO entrega_epi
+(id_entrega, id_func, id_epi, lote, quantidade, data_entrega, observacao)
+VALUES
+(1, 1, 1, 'LT-0001', 1, DATE_SUB(CURDATE(), INTERVAL 6 DAY), 'Entrega de capacete'),
+(2, 2, 1, 'LT-0001', 1, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 'Entrega de capacete'),
+(3, 3, 1, 'LT-  0001', 1, DATE_SUB(CURDATE(), INTERVAL 4 DAY), 'Entrega de capacete'),
+(4, 1, 1, 'LT-0001', 1, DATE_SUB(CURDATE(), INTERVAL 3 DAY), 'Substituição de EPI'),
+(5, 2, 1, 'LT-0001', 1, DATE_SUB(CURDATE(), INTERVAL 2 DAY), 'Entrega de novo capacete'),
+(6, 3, 1, 'LT-0001', 1, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 'Entrega de capacete'),
+(7, 1, 1, 'LT-0001', 1, CURDATE(), 'Entrega realizada hoje');
+
+-- ============================================
+-- Devoluções de EPIs em diferentes dias
+-- ============================================
+
+INSERT INTO devolucao_epi
+(id_devolucao, id_entrega, data_devolucao, estado, observacao)
+VALUES
+(1, 1, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 'bom', 'EPI devolvido em bom estado'),
+(2, 2, DATE_SUB(CURDATE(), INTERVAL 4 DAY), 'bom', 'Devolução sem danos'),
+(3, 3, DATE_SUB(CURDATE(), INTERVAL 3 DAY), 'danificado', 'Capacete com rachaduras'),
+(4, 4, DATE_SUB(CURDATE(), INTERVAL 2 DAY), 'bom', 'EPI em boas condições'),
+(5, 5, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 'perdido', 'Funcionário informou perda do EPI'),
+(6, 6, CURDATE(), 'bom', 'Devolução realizada hoje');
