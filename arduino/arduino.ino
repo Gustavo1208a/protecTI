@@ -98,7 +98,7 @@ void acessoNegado() {
 
   Serial.println("ACESSO_NEGADO");
 
-  delay(1500);
+  delay(4000);
   mostrarAcesso();
 }
 
