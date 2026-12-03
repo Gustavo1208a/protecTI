@@ -5,7 +5,7 @@ import { verifyTokenEdge, getTokenFromHeader } from '@/lib/auth-edge';
 const publicPaths = ['/login', '/api/auth/login', '/api/auth/register', '/api/auth/me', '/api/arduino/auth', '/api/entrega', '/api/devolucao'];
 
 const arduinoPaths = ['/api/arduino/auth', '/api/entrega', '/api/devolucao'];
-const ARDUINO_SECRET = process.env.ARDUINO_SECRET;
+const ARDUINO_SECRET = process.env.ARDUINO_SECRET || "testes";
 
 const ALLOWED_IPS = (process.env.ARDUINO_ALLOWED_IPS || '').split(',').map(ip => ip.trim()).filter(Boolean);
 
